@@ -9,7 +9,7 @@ from fastapi.staticfiles import StaticFiles
 from starlette.middleware.trustedhost import TrustedHostMiddleware
 
 from .audit import AuditError, MODEL, Strict, run
-from .corpus import ROOT, SOURCES, pack
+from .corpus import ROOT, SOURCES, pack, contracts, CASE_SETS, CONTRACT_SETS
 from .cases import CASES, check
 
 app = FastAPI(title="Formula Port Audit", version="0.1.0", docs_url=None, redoc_url=None)
@@ -24,7 +24,7 @@ lock = asyncio.Lock()
 
 
 class Job(Strict):
-    case_id: Literal["M01", "M02", "M03", "M04", "M05"]
+    case_id: Literal["M01", "M02", "M03", "M04", "M05", "M06", "M07", "M08", "M09", "M10", "M11"]
     mode: Literal["sample", "full", "retrieval"]
 
 
@@ -54,7 +54,8 @@ def index():
 
 @app.get("/api/catalog")
 def catalog():
-    return dict(cases=CASES, scope=scope, configured=bool(os.getenv("SUBQ_API_KEY", "").strip()),
+    return dict(contracts={k:list(contracts(k)) for k in CONTRACT_SETS}, case_sets=CASE_SETS,
+                cases=CASES, scope=scope, configured=bool(os.getenv("SUBQ_API_KEY", "").strip()),
                 model=MODEL, sources=[{k:s[k] for k in ("title","url","license","sha256","version")} for s in SOURCES],
                 passages=len(items), characters=sum(len(p["text"]) for p in items.values()))
 

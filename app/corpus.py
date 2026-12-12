@@ -90,6 +90,36 @@ def lines(items):
     return "\n".join(f"[{k}] {p['title']}\n{p['text']}" for k, p in items.items())
 
 
+CONTRACT_SETS = {
+    "binding": ("release", "layout", "policy"),
+    "version": ("build", "profiles", "patches", "units"),
+}
+CASE_SETS = {"M08": "binding", "M09": "binding", "M10": "version", "M11": "version"}
+
+
+def contracts(group):
+    """First-party fixtures, never fetched from a third party."""
+    for name in CONTRACT_SETS[group]:
+        data = (ROOT / "corpus/contracts" / (name + ".md")).read_bytes()
+        rows = data.decode("utf8").splitlines()
+        yield dict(source_id=name, title=rows[0][2:], version="v1", rows=rows,
+                   sha256=sha256(data).hexdigest())
+
+
+def case_pack(cid, items):
+    if cid not in CASE_SETS:
+        return items
+    result = items.copy()
+    for doc in contracts(CASE_SETS[cid]):
+        sid = doc["source_id"]
+        for n, text in enumerate(doc["rows"][1:], 2):
+            key = f"{sid}:{n}"
+            result[key] = dict(source_id=sid, title=doc["title"], version=doc["version"],
+                               first=n, last=n, text=text, anchor=key,
+                               position=len(result), url=f"#{sid}-L{n}")
+    return result
+
+
 if __name__ == "__main__":
     fetch()
     print(f"{len(pack('expanded'))} passages. Use FPA_CORPUS=expanded to opt in.")

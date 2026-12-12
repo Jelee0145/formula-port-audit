@@ -14,12 +14,19 @@ with sync_playwright() as p:
         page.goto(url)
         page.locator("#run").wait_for(timeout=5000)
         assert "未调用" in page.locator("#hint").inner_text()
-        for i in range(1,6):
-            page.locator(f'[data-id="M0{i}"]').click()
+        for i in range(1,12):
+            page.locator(f'[data-id="M{i:02d}"]').click()
             page.locator("#run").click()
             page.wait_for_selector(".checks table")
-            assert page.locator("#number").inner_text()==f"M0{i}"
+            assert page.locator("#number").inner_text()==f"M{i:02d}"
             assert ("等价" in page.locator(".badge").first.inner_text()) == (i==4)
+            if i >= 7:
+                choices = page.locator(".probe input")
+                choices.first.check()
+                assert "反例" in page.locator(".probe strong").inner_text()
+                for j in range(1,choices.count()):
+                    choices.nth(j).check()
+                assert "通过全部" in page.locator(".probe strong").inner_text()
             if i==1:
                 assert "5.1897" in page.locator(".checks").inner_text()
                 page.locator(".chips button").last.click()
@@ -37,6 +44,6 @@ with sync_playwright() as p:
             assert "SUBQ_API_KEY" in page.locator("#hint").inner_text()
             assert not page.locator("#run").count()
         assert not errors, errors
-        print(f"PASS {width}px: 5 examples, references, math, dialog, no-key guards")
+        print(f"PASS {width}px: 11 examples, references, math, dialog, no-key guards")
         page.close()
     browser.close()

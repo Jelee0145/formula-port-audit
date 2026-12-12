@@ -75,14 +75,39 @@
     "bytes": 93384,
     "parts": [
       {
+        "first": 463,
+        "last": 483,
+        "text": "\n    To summarise, this function is roughly equivalent to computing\n\n    .. code-block:: python\n\n        if not log_target: # default\n            loss_pointwise = target * (target.log() - input)\n        else:\n            loss_pointwise = target.exp() * (target - input)\n\n    and then reducing this result depending on the argument :attr:`reduction` as\n\n    .. code-block:: python\n\n        if reduction == \"mean\":  # default\n            loss = loss_pointwise.mean()\n        elif reduction == \"batchmean\":  # mathematically correct\n            loss = loss_pointwise.sum() / input.size(0)\n        elif reduction == \"sum\":\n            loss = loss_pointwise.sum()\n        else:  # reduction == \"none\""
+      },
+      {
+        "first": 988,
+        "last": 1008,
+        "text": "    .. note::\n        Smooth L1 loss can be seen as exactly :class:`L1Loss`, but with the :math:`|x - y| < beta`\n        portion replaced with a quadratic function such that its slope is 1 at :math:`|x - y| = beta`.\n        The quadratic segment smooths the L1 loss near :math:`|x - y| = 0`.\n\n    .. note::\n        Smooth L1 loss is closely related to :class:`HuberLoss`, being\n        equivalent to :math:`huber(x, y) / beta` (note that Smooth L1's beta hyper-parameter is\n        also known as delta for Huber). This leads to the following differences:\n\n        * As beta -> 0, Smooth L1 loss converges to :class:`L1Loss`, while :class:`HuberLoss`\n          converges to a constant 0 loss. When beta is 0, Smooth L1 loss is equivalent to L1 loss.\n        * As beta -> :math:`+\\infty`, Smooth L1 loss converges to a constant 0 loss, while\n          :class:`HuberLoss` converges to :class:`MSELoss`.\n        * For Smooth L1 loss, as beta varies, the L1 segment of the loss has a constant slope of 1.\n          For :class:`HuberLoss`, the slope of the L1 segment is beta.\n\n    .. _`Fast R-CNN`: https://arxiv.org/abs/1504.08083\n\n    Args:\n        size_average (bool, optional): Deprecated (see :attr:`reduction`). By default,"
+      },
+      {
         "first": 1153,
         "last": 1154,
         "text": "    The `input` is expected to contain the unnormalized logits for each class (which do `not` need\n    to be positive or sum to 1, in general)."
       },
       {
+        "first": 1155,
+        "last": 1175,
+        "text": "    `input` has to be a Tensor of size :math:`(C)` for unbatched input,\n    :math:`(minibatch, C)` or :math:`(minibatch, C, d_1, d_2, ..., d_K)` with :math:`K \\geq 1` for the\n    `K`-dimensional case. The last being useful for higher dimension inputs, such\n    as computing cross entropy loss per-pixel for 2D images.\n\n    The `target` that this criterion expects should contain either:\n\n    - Class indices in the range :math:`[0, C)` where :math:`C` is the number of classes; if\n      `ignore_index` is specified, this loss also accepts this class index (this index\n      may not necessarily be in the class range). The unreduced (i.e. with :attr:`reduction`\n      set to ``'none'``) loss for this case can be described as:\n\n      .. math::\n          \\ell(x, y) = L = \\{l_1,\\dots,l_N\\}^\\top, \\quad\n          l_n = - w_{y_n} \\log \\frac{\\exp(x_{n,y_n})}{\\sum_{c=1}^C \\exp(x_{n,c})}\n          \\cdot \\mathbb{1}\\{y_n \\not= \\text{ignore\\_index}\\}\n\n      where :math:`x` is the input, :math:`y` is the target, :math:`w` is the weight,\n      :math:`C` is the number of classes, and :math:`N` spans the minibatch dimension as well as\n      :math:`d_1, ..., d_k` for the `K`-dimensional case. If\n      :attr:`reduction` is not ``'none'`` (default ``'mean'``), then"
+      },
+      {
+        "first": 1176,
+        "last": 1184,
+        "text": "\n      .. math::\n          \\ell(x, y) = \\begin{cases}\n              \\sum_{n=1}^N \\frac{1}{\\sum_{n=1}^N w_{y_n} \\cdot \\mathbb{1}\\{y_n \\not= \\text{ignore\\_index}\\}} l_n, &\n               \\text{if reduction} = \\text{`mean';}\\\\\n                \\sum_{n=1}^N l_n,  &\n                \\text{if reduction} = \\text{`sum'.}\n            \\end{cases}\n"
+      },
+      {
         "first": 1185,
         "last": 1186,
         "text": "      Note that this case is equivalent to applying :class:`~torch.nn.LogSoftmax`\n      on an input, followed by :class:`~torch.nn.NLLLoss`."
+      },
+      {
+        "first": 1187,
+        "last": 1207,
+        "text": "\n    - Probabilities for each class; useful when labels beyond a single class per minibatch item\n      are required, such as for blended labels, label smoothing, etc. The unreduced (i.e. with\n      :attr:`reduction` set to ``'none'``) loss for this case can be described as:\n\n      .. math::\n          \\ell(x, y) = L = \\{l_1,\\dots,l_N\\}^\\top, \\quad\n          l_n = - \\sum_{c=1}^C w_c \\log \\frac{\\exp(x_{n,c})}{\\sum_{i=1}^C \\exp(x_{n,i})} y_{n,c}\n\n      where :math:`x` is the input, :math:`y` is the target, :math:`w` is the weight,\n      :math:`C` is the number of classes, and :math:`N` spans the minibatch dimension as well as\n      :math:`d_1, ..., d_k` for the `K`-dimensional case. If\n      :attr:`reduction` is not ``'none'`` (default ``'mean'``), then\n\n      .. math::\n          \\ell(x, y) = \\begin{cases}\n              \\frac{\\sum_{n=1}^N l_n}{N}, &\n               \\text{if reduction} = \\text{`mean';}\\\\\n                \\sum_{n=1}^N l_n,  &\n                \\text{if reduction} = \\text{`sum'.}\n            \\end{cases}"
       },
       {
         "first": 1222,
@@ -131,6 +156,11 @@
     "bytes": 235999,
     "parts": [
       {
+        "first": 358,
+        "last": 378,
+        "text": "      tuple `(kW,)`\n    stride: the stride of the window. Can be a single number or a tuple\n      `(sW,)`. Default: :attr:`kernel_size`\n    padding: implicit zero paddings on both sides of the input. Can be a\n      single number or a tuple `(padW,)`. Default: 0\n    ceil_mode: when True, will use `ceil` instead of `floor` to compute the\n        output shape. Default: ``False``\n    count_include_pad: when True, will include the zero-padding in the\n        averaging calculation. Default: ``True``\n\nExamples::\n\n    >>> # pool of square window of size=3, stride=2\n    >>> input = torch.tensor([[[1, 2, 3, 4, 5, 6, 7]]], dtype=torch.float32)\n    >>> F.avg_pool1d(input, kernel_size=3, stride=2)\n    tensor([[[ 2.,  4.,  6.]]])\n\n\"\"\",\n)\n\n"
+      },
+      {
         "first": 5621,
         "last": 5623,
         "text": "            L, S = query.size(-2), key.size(-2)\n            scale_factor = 1 / math.sqrt(query.size(-1)) if scale is None else scale\n            attn_bias = torch.zeros(L, S, dtype=query.dtype)"
@@ -149,6 +179,11 @@
         "first": 5717,
         "last": 5721,
         "text": "        attn_mask (optional Tensor): Attention mask; shape must be broadcastable to the shape of attention weights,\n            which is :math:`(N,..., L, S)`. Two types of masks are supported.\n            A boolean mask where a value of True indicates that the element *should* take part in attention.\n            A float mask of the same type as query, key, value that is added to the attention score.\n        dropout_p (float): Dropout probability; if greater than 0.0, dropout is applied"
+      },
+      {
+        "first": 5722,
+        "last": 5742,
+        "text": "        is_causal (bool): If set to true, the attention masking is a lower triangular matrix when the mask is a\n            square matrix. The attention masking has the form of the upper left causal bias due to the alignment\n            (see :class:`torch.nn.attention.bias.CausalBias`) when the mask is a non-square matrix.\n            An error is thrown if both attn_mask and is_causal are set.\n        scale (optional float, keyword-only): Scaling factor applied prior to softmax. If None, the default value is set\n            to :math:`\\frac{1}{\\sqrt{E}}`.\n        enable_gqa (bool): If set to True, Grouped Query Attention (GQA) is enabled, by default it is set to False.\n\n    Returns:\n        output (Tensor): Attention output; shape :math:`(N, ..., Hq, L, Ev)`.\n\n    Shape legend:\n        - :math:`N: \\text{Batch size} ... : \\text{Any number of other batch dimensions (optional)}`\n        - :math:`S: \\text{Source sequence length}`\n        - :math:`L: \\text{Target sequence length}`\n        - :math:`E: \\text{Embedding dimension of the query and key}`\n        - :math:`Ev: \\text{Embedding dimension of the value}`\n        - :math:`Hq: \\text{Number of heads of query}`\n        - :math:`H: \\text{Number of heads of key and value}`\n\n    Examples:"
       }
     ]
   }
