@@ -1,0 +1,155 @@
+[
+  {
+    "source_id": "pa",
+    "title": "PyTorch · Transformer",
+    "path": "torch/nn/modules/transformer.py",
+    "repository": "pytorch/pytorch",
+    "version": "v2.5.1",
+    "license": "PyTorch BSD 3-Clause",
+    "url": "https://github.com/pytorch/pytorch/blob/v2.5.1/torch/nn/modules/transformer.py",
+    "sha256": "9e319cdf1156474017504c975997007aadaf13228ad471d75d61b9b7216227a9",
+    "bytes": 49182,
+    "parts": [
+      {
+        "first": 190,
+        "last": 193,
+        "text": "            If a boolean tensor is provided for any of the [src/tgt/memory]_mask arguments, positions with a ``True`` value are\n            not allowed to participate in the attention,\n            which is the opposite of the definition for :attr:`attn_mask`\n            in :func:`torch.nn.functional.scaled_dot_product_attention`."
+      },
+      {
+        "first": 239,
+        "last": 242,
+        "text": "            Note: [src/tgt/memory]_mask ensures that position :math:`i` is allowed to attend the unmasked\n            positions. If a BoolTensor is provided, positions with ``True``\n            are not allowed to attend while ``False`` values will be unchanged. If a FloatTensor\n            is provided, it will be added to the attention weight."
+      }
+    ]
+  },
+  {
+    "source_id": "da",
+    "title": "D2L · Attention scoring",
+    "path": "chapter_attention-mechanisms-and-transformers/attention-scoring-functions.md",
+    "repository": "d2l-ai/d2l-en",
+    "version": "v1.0.3",
+    "license": "CC BY-SA 4.0 (prose) / D2L sample code license (code)",
+    "url": "https://github.com/d2l-ai/d2l-en/blob/v1.0.3/chapter_attention-mechanisms-and-transformers/attention-scoring-functions.md",
+    "sha256": "0ff7897c34919301660855ae6820173b657dd28926f7de4ae3ec527454c4285d",
+    "bytes": 29909,
+    "parts": [
+      {
+        "first": 344,
+        "last": 349,
+        "text": "    def forward(self, queries, keys, values, valid_lens=None):\n        d = queries.shape[-1]\n        # Swap the last two dimensions of keys with keys.transpose(1, 2)\n        scores = torch.bmm(queries, keys.transpose(1, 2)) / math.sqrt(d)\n        self.attention_weights = masked_softmax(scores, valid_lens)\n        return torch.bmm(self.dropout(self.attention_weights), values)"
+      }
+    ]
+  },
+  {
+    "source_id": "dl",
+    "title": "D2L · Softmax regression",
+    "path": "chapter_linear-classification/softmax-regression.md",
+    "repository": "d2l-ai/d2l-en",
+    "version": "v1.0.3",
+    "license": "CC BY-SA 4.0 (prose) / D2L sample code license (code)",
+    "url": "https://github.com/d2l-ai/d2l-en/blob/v1.0.3/chapter_linear-classification/softmax-regression.md",
+    "sha256": "82c997368fa3003b2d8e44742da8e3bf4459ee7f1d24caba4e358f95166366b7",
+    "bytes": 25348,
+    "parts": [
+      {
+        "first": 278,
+        "last": 281,
+        "text": "The softmax function gives us a vector $\\hat{\\mathbf{y}}$,\nwhich we can interpret as the (estimated) conditional probabilities\nof each class, given any input $\\mathbf{x}$,\nsuch as $\\hat{y}_1$ = $P(y=\\textrm{cat} \\mid \\mathbf{x})$."
+      },
+      {
+        "first": 309,
+        "last": 310,
+        "text": "$$ l(\\mathbf{y}, \\hat{\\mathbf{y}}) = - \\sum_{j=1}^q y_j \\log \\hat{y}_j. $$\n:eqlabel:`eq_l_cross_entropy`"
+      }
+    ]
+  },
+  {
+    "source_id": "pl",
+    "title": "PyTorch · CrossEntropyLoss",
+    "path": "torch/nn/modules/loss.py",
+    "repository": "pytorch/pytorch",
+    "version": "v2.5.1",
+    "license": "PyTorch BSD 3-Clause",
+    "url": "https://github.com/pytorch/pytorch/blob/v2.5.1/torch/nn/modules/loss.py",
+    "sha256": "a02cff09f7ec2ce4809ad675d29ce4f842de4323a717444b075182c5738f0058",
+    "bytes": 93384,
+    "parts": [
+      {
+        "first": 1153,
+        "last": 1154,
+        "text": "    The `input` is expected to contain the unnormalized logits for each class (which do `not` need\n    to be positive or sum to 1, in general)."
+      },
+      {
+        "first": 1185,
+        "last": 1186,
+        "text": "      Note that this case is equivalent to applying :class:`~torch.nn.LogSoftmax`\n      on an input, followed by :class:`~torch.nn.NLLLoss`."
+      },
+      {
+        "first": 1222,
+        "last": 1225,
+        "text": "        ignore_index (int, optional): Specifies a target value that is ignored\n            and does not contribute to the input gradient. When :attr:`size_average` is\n            ``True``, the loss is averaged over non-ignored targets. Note that\n            :attr:`ignore_index` is only applicable when the target contains class indices."
+      },
+      {
+        "first": 1230,
+        "last": 1233,
+        "text": "        reduction (str, optional): Specifies the reduction to apply to the output:\n            ``'none'`` | ``'mean'`` | ``'sum'``. ``'none'``: no reduction will\n            be applied, ``'mean'``: the weighted mean of the output is taken,\n            ``'sum'``: the output will be summed. Note: :attr:`size_average`"
+      }
+    ]
+  },
+  {
+    "source_id": "ds",
+    "title": "D2L · Seq2Seq",
+    "path": "chapter_recurrent-modern/seq2seq.md",
+    "repository": "d2l-ai/d2l-en",
+    "version": "v1.0.3",
+    "license": "CC BY-SA 4.0 (prose) / D2L sample code license (code)",
+    "url": "https://github.com/d2l-ai/d2l-en/blob/v1.0.3/chapter_recurrent-modern/seq2seq.md",
+    "sha256": "4a8968fc425166377153fd749b359411455918496498ab3c98374a7b367b6c04",
+    "bytes": 34485,
+    "parts": [
+      {
+        "first": 621,
+        "last": 627,
+        "text": "However, prediction of padding tokens\nshould be excluded from loss calculations.\nTo this end, we can \n[**mask irrelevant entries with zero values**]\nso that multiplication \nof any irrelevant prediction\nwith zero equates to zero."
+      },
+      {
+        "first": 632,
+        "last": 635,
+        "text": "def loss(self, Y_hat, Y):\n    l = super(Seq2Seq, self).loss(Y_hat, Y, averaged=False)\n    mask = d2l.astype(d2l.reshape(Y, -1) != self.tgt_pad, d2l.float32)\n    return d2l.reduce_sum(l * mask) / d2l.reduce_sum(mask)"
+      }
+    ]
+  },
+  {
+    "source_id": "pf",
+    "title": "PyTorch · functional",
+    "path": "torch/nn/functional.py",
+    "repository": "pytorch/pytorch",
+    "version": "v2.5.1",
+    "license": "PyTorch BSD 3-Clause",
+    "url": "https://github.com/pytorch/pytorch/blob/v2.5.1/torch/nn/functional.py",
+    "sha256": "e91cd1c772ef9302727169f89bf8375befd3fc64a8d445df6084958708a95d53",
+    "bytes": 235999,
+    "parts": [
+      {
+        "first": 5621,
+        "last": 5623,
+        "text": "            L, S = query.size(-2), key.size(-2)\n            scale_factor = 1 / math.sqrt(query.size(-1)) if scale is None else scale\n            attn_bias = torch.zeros(L, S, dtype=query.dtype)"
+      },
+      {
+        "first": 5630,
+        "last": 5634,
+        "text": "            if attn_mask is not None:\n                if attn_mask.dtype == torch.bool:\n                    attn_bias.masked_fill_(attn_mask.logical_not(), float(\"-inf\"))\n                else:\n                    attn_bias += attn_mask"
+      },
+      {
+        "first": 5640,
+        "last": 5644,
+        "text": "            attn_weight = query @ key.transpose(-2, -1) * scale_factor\n            attn_weight += attn_bias\n            attn_weight = torch.softmax(attn_weight, dim=-1)\n            attn_weight = torch.dropout(attn_weight, dropout_p, train=True)\n            return attn_weight @ value"
+      },
+      {
+        "first": 5717,
+        "last": 5721,
+        "text": "        attn_mask (optional Tensor): Attention mask; shape must be broadcastable to the shape of attention weights,\n            which is :math:`(N,..., L, S)`. Two types of masks are supported.\n            A boolean mask where a value of True indicates that the element *should* take part in attention.\n            A float mask of the same type as query, key, value that is added to the attention score.\n        dropout_p (float): Dropout probability; if greater than 0.0, dropout is applied"
+      }
+    ]
+  }
+]
