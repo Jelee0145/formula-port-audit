@@ -17,3 +17,19 @@ article{background:var(--white);border:1px solid #a6b1a8;border-radius:7px;paddi
 #contracts p:target{background:#ffefbc;color:#362b13}
 .probe label{display:block;padding:7px 0;cursor:pointer}
 .probe input{width:16px;height:16px;vertical-align:middle}
+
+#language {margin-left:auto; padding:6px 10px}
+header #about {margin-left:0}
+html[lang=en] #modes button {width:auto; padding:8px 12px}
+html[lang=en] .band {flex-wrap:wrap}
+html[lang=en] .band small {white-space:normal}
+@media(max-width:680px){
+  header {flex-wrap:wrap; height:auto; min-height:62px; padding:10px 14px}
+  header b {font-size:18px}
+  #language {font-size:13px; padding:4px 7px}
+  html[lang=en] #modes {width:100%}
+  html[lang=en] #modes button {flex:auto; padding:8px 5px; font-size:14px}
+  html[lang=en] #start {width:100%}
+  .row h2 {flex-wrap:wrap}
+}
+@media(max-width:400px){header svg{display:none}header b{font-size:16px}}

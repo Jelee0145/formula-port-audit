@@ -1,46 +1,58 @@
-# Formula Port Audit · v0.1 开发实验
+**English** · [简体中文](RESULTS.zh-CN.md)
 
-2026 年 12 月 12 日（UTC）使用 `subq-savant-1.4`。七道组合题共 15 项预设差异，只有 M11 的确认数不同。检索模式在每一题都用了更少的输入 token。此处记录的是开发期间的单次配对观察，题目与人工参考解随代码提供，没有独立盲测或主办方认证。
+# Formula Port Audit · Paired Savant results
 
-## 结果
+On December 12, 2026 (UTC), `subq-savant-1.4` confirmed **14 of 15** predefined changes with full context and **12 of 15** with iterative retrieval. The difference came entirely from M11. Retrieval used fewer input tokens on every case.
 
-每格按全量 / 迭代检索排列。确认数只看是否明确识别机制，完整证据链另计。耗时取应用报告的毫秒数转秒。用量为输入加非推理输出，含两轮补查，不能直接折算账单。
+These are seven paired development observations. The cases and human answers are public. No independent blind evaluation or sponsor certification took place.
 
-| 题目 | 语料段数 | 确认数 | 耗时（秒） | 排除推理的 token |
+## M11 · Which profile controls the threshold?
+
+The fictional Gauge 5.1 [build](../corpus/contracts/build.md#L4) selects [bench](../corpus/contracts/profiles.md#L4), which inherits from lab and switches to physical tolerance. The [sensor conversion](../corpus/contracts/units.md#L4) gives 4 mm ÷ 2 mm per unit = 2. [Patch 51 and the slot override](../corpus/contracts/patches.md) require resolving the reference channel before computing gain.
+
+| Channel | Effective threshold | Gain |
+|---|---:|---:|
+| Regular | 2 | 2 |
+| Reference (slot 0) | 1 | 1 |
+
+Full context confirmed both regular-channel changes from 594 passages. The proposed fix preserving the exception passed **6/6** numerical checks. We did not adopt a separate suggestion to edit the source specification.
+
+The retrieval audit saw 15 passages in its final review. It identified the reference channel and proposed a conditional fix that also passed **6/6** when physical tolerance was assumed. It could not confirm that bench selected that branch, so it earned **0/2** confirmations. A single pair cannot distinguish retrieval misses, reading errors and sampling variation.
+
+For M10 and M11 together, all quotes matched (23/23 full, 24/24 retrieval). Complete evidence chains scored 1/4 and 0/4 under the [frozen rubric](README.md). Full context missed pl:988 on M11. Neither case had relocation candidates. Quote accuracy, confirmed changes and repair correctness are separate measures.
+
+## Results
+
+Each pair reads **full context / iterative retrieval**. Counts measure explicit recognition, scored separately from evidence completeness. Times come from the application. Token counts add input and non-reasoning output across all calls, including retrieval lookups.
+
+| Case (expected changes) | Passages | Confirmed | Seconds | Tokens excluding reasoning |
 |---|---:|---:|---:|---:|
-| M05 训练迁移（3 项） | 577 | 3 / 3 | 237.47 / 144.43 | 132225 / 9014 |
-| M06 相对偏置（2 项） | 577 | 2 / 2 | 72.32 / 80.21 | 131720 / 8129 |
-| M07 序列分类（2 项） | 577 | 1 / 1 | 61.04 / 145.66 | 131591 / 8704 |
-| M08 解码缓存（2 项） | 589 | 2 / 2 | 187.77 / 51.94 | 132587 / 6943 |
-| M09 教师蒸馏（2 项） | 589 | 2 / 2 | 86.23 / 156.15 | 132041 / 6317 |
-| M10 窗口汇总（2 项） | 594 | 2 / 2 | 151.03 / 80.51 | 132886 / 6355 |
-| M11 传感器代价（2 项） | 594 | 2 / 0 | 174.45 / 206.86 | 132786 / 5950 |
+| M05 Training pipeline (3) | 577 | 3 / 3 | 237.47 / 144.43 | 132225 / 9014 |
+| M06 Relative bias (2) | 577 | 2 / 2 | 72.32 / 80.21 | 131720 / 8129 |
+| M07 Sequence classification (2) | 577 | 1 / 1 | 61.04 / 145.66 | 131591 / 8704 |
+| M08 Decoder cache (2) | 589 | 2 / 2 | 187.77 / 51.94 | 132587 / 6943 |
+| M09 Distillation (2) | 589 | 2 / 2 | 86.23 / 156.15 | 132041 / 6317 |
+| M10 Window aggregation (2) | 594 | 2 / 2 | 151.03 / 80.51 | 132886 / 6355 |
+| M11 Sensor loss (2) | 594 | 2 / 0 | 174.45 / 206.86 | 132786 / 5950 |
 
-[14 条脱敏记录](results.csv)包含语料 SHA-256、调用数、分项用量和计时。按模式分别汇总 confirmed / expected 得到全量 14/15、检索 12/15。cached 是 input 的子集，reasoning 是 output 的子集。CSV 只含表内配对运行，不能用来计算包括失败尝试在内的总消耗。
+The [14 sanitized records](results.csv) include hashes, call counts, usage and timings. Sum confirmed and expected separately by mode. Cached tokens are part of input and reasoning is part of output. Failed attempts are excluded, so these totals cannot reconstruct billing.
 
-## M07 · 分母修对了，分类轴仍然错了
+## M07 · Why a partial fix can increase error
 
-两份报告都识别了概率标签分支的归约分母变化。时间步与类数相等，错误轴仍能通过形状检查。两份报告均未指出这一点。对样本 z=[[3,0],[2,1]]、y=[1,0]、w=[1,3]，取建议中的独热标签分支手动映射到验证器。
+Both reports identified the change in the weighted reduction divisor for probability targets. Neither caught the misplaced class axis, since the time and class dimensions have equal size. We mapped the one-hot branch manually for z=[[3,0],[2,1]], y=[1,0], w=[1,3].
 
-| 方案 | 总损失 |
+| Operation | Loss |
 |---|---:|
-| 参考 | 2.364756 |
-| 原移植 | 2.626523 |
-| 只修分母 | 1.313262 |
-| 同时修正轴与分母 | 2.364756 |
+| Reference | 2.364756 |
+| Original port | 2.626523 |
+| Divisor only | 1.313262 |
+| Axis only (offline demonstration) | 4.729512 |
+| Both | 2.364756 |
 
-只修分母时，错误归一化得到的贡献仍然保留。只修轴时，损失为参考的两倍。验证器用维护者编写的浮点算式复现这些结果，未运行模型返回的代码。
+The divisor-only repair retains incorrectly normalized contributions. The axis-only repair doubles the reference. Fixed Python arithmetic reproduces these outcomes without executing model code.
 
-## M11 · 缺失的配置继承关系
+## Reproduction limits
 
-在项目自编的 Gauge 5.1 规格中，[bench](../corpus/contracts/profiles.md#L4) 选择物理阈值。[设备换算](../corpus/contracts/units.md#L4)给出 4 mm ÷ 2 mm = 2。[补丁和例外](../corpus/contracts/patches.md)要求先处理槽 0 的覆盖，再计算增益。
+Follow the [setup guide](../README.md#quick-start). For a live comparison, select Chinese to match the original report language, prepare expanded mode and configure a key. Run both methods on the same case and save JSON, corpus hashes, per-call usage and failures. Live calls may incur charges.
 
-全量报告明确确认普通槽两项变化，参考槽保持 1。采用其保留例外规则的方案，6/6 个数值检查通过。未采用其另行修改源规格的建议。检索终审读取 15 段，正确识别参考槽，也提出了物理阈值成立时的修复，但未确认 bench 的生效配置。该分支按条件验证同样通过 6/6，确认数仍为 0/2。一次观察无法区分检索遗漏、阅读遗漏和采样波动。
-
-M10 和 M11 两题合计，全量和检索分别有 23/23、24/24 条引文匹配原文。按[冻结清单](README.md)检查完整证据链，全量 1/4，检索 0/4。M11 全量缺少指定的 pl:988。两题均无重新定位候选。引文真实、机制确认、修复通过是三个独立指标。
-
-## 复现与局限
-
-按[启动说明](../README.md#quick-start)可离线运行样例和反例。重做实测需准备 expanded 语料并单独配置密钥，同题分别运行两种模式并下载报告。全量一次请求，检索使用 BM25 和两次模型补查再终审。保留报告中的 corpus_hash、每轮用量和失败记录。实际调用可能产生费用。
-
-开发基线为 e5c0a8d，实测时包含陆续加入的未提交改动。各轮没有独立的源码快照。M05 前三轮分别出现超时、输出截断或格式校验失败，第二轮仅检索完成，表内采用调整后两侧均完成的第四轮。M07 首次全量因触发条件为空未通过校验，表内采用增加条目隔离后的全量补测与原检索结果。补测全量有 131200 个缓存输入 token。不同轮次的延迟不宜视为稳定性能排名。验证器按人工映射检查有限样本，无法证明全域等价。
+The development baseline was e5c0a8d with incremental uncommitted changes and no per-run snapshots. M05 used the fourth attempt after timeouts, truncation and schema failures. Only retrieval completed on attempt two. M07 pairs the original retrieval result with a full-context rerun after adding invalid-item isolation for an empty trigger. That rerun had 131,200 cached input tokens. Timing rankings may vary. Manually mapped finite checks cannot establish universal equivalence.

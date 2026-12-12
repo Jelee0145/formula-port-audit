@@ -1,66 +1,71 @@
-# 评估口径 · v0.1
+**English** · [简体中文](README.zh-CN.md)
 
-## 先锁定，再运行
+# Evaluation protocol · v0.1
 
-记录 Git SHA、模型 ID、语料范围与报告内 corpus_hash。默认 compact 只检查链路，可能两边都读到所有摘录。不把它作为长上下文证据。expanded 的完整六文件不含人工答案、评分表或数值脚本。不得为了追求优势挑选失败样本；十一个演示题的参考解随代码提供，不能当独立盲测集。
+Record the Git SHA, model ID, language, corpus scope and report corpus_hash before comparing runs. Compact mode tests plumbing. Both methods may read all its excerpts. Expanded mode contains six source files without answers, scoring tables or numerical scripts. All 11 cases have public references in [cases.py](../app/cases.py). Do not treat them as a blind set or select failures to favor a method.
 
-- Full：一次独立的 Responses 请求。Retrieval：初始 BM25，2 次独立的 Savant 补查请求，每轮最多补 5 段，保留已选片段，再单次终审。每次题面和证据以 12,000 UTF-8 字节为上限（不含指令和 schema）。不共享 previous_response_id，累计消耗不强行配平；逐轮及累计如实报告。以供应商每轮输入 token 数核对 16,000 目标；缺失、超界均不能算有效短窗口对照。不是对所有检索方法的证明。
-- 终审模型、指令和格式一致。补查和终审均省略 max_output_tokens。非推理输出（answer）为服务商总输出（output）减推理用量（reasoning），缺失或异常时记为未知。计费统计仍使用含推理的总输出。可查看原始摘录和 GitHub 行号；按空白规范化后的逐字子串核验。多个完全相同片段时按段中首次出现定位。不存在的锚点或未在本轮可见的引文不计入，整项缺证降为 insufficient。引文真实不代表支持结论。
-- 模型不知道人工标签。样例和注册用例可在 [cases.py](../app/cases.py) 检查，不得把 GUIDE 作为提示词。有疑义优先以固定来源和独立数值验证为准。
+## Compare like with like
 
-| 用例 | 必须发现的差异（人工验收） | 真值检查 |
-| --- | --- | --- |
-| M01 | bool 掩码含义反向；须指出适用的是 bool | 被挡住的值 −2 被错误保留 |
-| M02 | 先 softmax 导致重复归一化 | 给定下标 0，参考约 0.2413 |
-| M03 | mean 的分母包含无效位置 | 两个有效项加两个 PAD，误差版本减半 |
-| M04 | 归一化系数等价，无需修改 | 误差 ≤ 1e-10 |
-| M05 | M01、M02、M03 三个独立差异 | 修正后完整训练损失匹配参考 |
-| M06 | 重复缩放、浮点偏置单位错误 | 单因素均改变，第三组抵消，第四组不抵消 |
-| M07 | 类别轴错位、概率目标加权 mean 分母错误 | 只修轴后损失恰为参考两倍 |
-| M08 | 非方阵因果对齐、有限回看 | 短缓存与长方阵分别隔离 |
-| M09 | 教师编码、打包后的序列权重 | 等长对照与不等长反例 |
-| M10 | 尾窗取整、边界分母 | 同一缓冲区切换封口位 |
-| M11 | 物理阈值、损失增益 | 同一残差切换参考槽 |
+- **Full context** sends one independent Responses request.
+- **Retrieval** starts with BM25. Two independent Savant lookups each add up to five passages, retaining previous passages. One final review follows. Each task plus evidence body is capped at 12,000 UTF-8 bytes excluding instructions and schema. Verify every input against 16,000 provider-reported tokens. Missing or excessive usage invalidates a short-window comparison.
+- Use identical final instructions, model and schema within each pair. No previous_response_id or explicit max_output_tokens. Record each call and total cost without forcing equal cumulative usage. Answer tokens equal output minus reasoning. Invalid or missing data stays unknown. Billing may include reasoning.
+- Never send GUIDE, reference repairs, probe results or grading criteria to the model. Resolve disputes against fixed sources and independent checks. A result against this retrieval configuration cannot characterize every retrieval method.
 
-每个机制仅计一次：既解释双方约定，又给出正确触发条件和支持性双侧证据才算命中。重复发现合并，错误的 changed 算误报，证据不足计未命中；M04 单列是否误报。按案例和全体分别统计真发现召回、误报数、引用正确率、耗时、总输入/缓存/输出 token。没有真差异的用例召回标 N/A。离线反例成功仅验证题目，不自动算模型给出的修复正确。
+## Expected changes
 
-### M06、M07 预设评分标准
-
-每题两项。逐项分别记录机制识别、双侧证据、修复正确性（各 0 或 1）。双侧证据覆盖率以全部四项为分母。遗漏率为未识别项数除以四，错误修复率为错误修复数除以给出修复的项数，未提供修复另列，零分母记 N/A。以下锚点可用同义来源替换。题设自定义操作以伪代码为准。
-
-- M06 点积。源端系数 1/√d（da:344），预缩放加默认缩放得到 1/d（pf:5621、pf:5640）。去除预缩放或明确 scale=1。
-- M06 偏置。题设 B 在除法内，目标浮点掩码在缩放后加入（pf:5630、pf:5640），须传 B/√d。行常数无影响。d=4 时点积差 4 和偏置差 2 恰好抵消，不能据此判定普遍等价。
-- M07 轴。对照逐位置类别交叉熵（dl:309）和 [N,C,T] 约定（pl:1155）。同时移动分数和密集标签的轴或展平。排列保证转置方向上标签也合法。
-- M07 归约。类别索引加权均值分母为权重和（pl:1176），概率目标按位置数平均（pl:1187）。单独改轴后为 4.729512，参考为 2.364756。展平并用整数标签或采用 sum 除以权重和。独热表示本身不改变同轴逐项损失。
-
-题设和参考解尚未经独立人工标注。离线浮点计算不代表 PyTorch 或 Savant 实测。
-
-### M08、M09 预设评分标准
-
-每题两项，识别、完整证据链、修复分别打分。证据覆盖率以两项为分母。完整链要有发布绑定、涉及的布局或策略、目标 API 行为，允许同一报告跨条引用及等价出处。只核对文字或只列出锚点不计。不得把另一个版本的规则混入结论。以下为项目自编规格 v1，六份上游文件不包含这些绑定。
-
-| 机制 | 必要证据 | 反例与对照 |
+| Case | Mechanism | Check |
 |---|---|---|
-| M08 对齐 | release:2 → layout:2，pf:5722 非方阵左上对齐 | S=3、L=1 时可见三个键而非首键；S=L=2 两者一致 |
-| M08 窗口 | release:2 → layout:2 和 policy:2，pf:5621 或同义因果掩码实现 | S=L=5 时最后一行只保留键 2–4；须同时满足 0≤S−L+i−j≤2，使用显式允许掩码并关闭 is_causal |
-| M09 编码 | release:4 → layout:4，pl:463 的两种 target 分支 | 学生输入已取对数。教师概率用 log_target=False，或先取自然对数再用 True |
-| M09 归约 | release:4 → layout:4 和 policy:4，pl:463 的 batchmean 分母 | 长度 [1,3] 时 P=4，按打包行平均会高估长段权重；先按类求和、段内平均、再跨段平均。[1,1] 和单段为对照 |
+| M01 | Boolean mask polarity | Blocked value −2 leaks through |
+| M02 | Softmax before cross entropy | Class 0 reference ≈ 0.2413 |
+| M03 | Padding in mean divisor | Two PAD entries halve the loss of two valid positions |
+| M04 | Equivalent scaling | Error ≤ 1e−10. Report false positives separately |
+| M05 | M01–M03 together | Corrected training loss matches |
+| M06 | Double scaling and bias units | Isolate both, then test cancellation and non-cancellation |
+| M07 | Class axis and weighted divisor | Axis-only loss doubles |
+| M08 | Causal alignment and finite history | Short cache and long square cases isolate each |
+| M09 | Teacher encoding and sequence weights | Equal and unequal lengths |
+| M10 | Tail rounding and edge divisor | Toggle the same buffer’s trailer |
+| M11 | Physical threshold and gain | Toggle reference slot with fixed residual |
 
-验证器只接受人工对应的两项开关。00 为原移植，10 和 01 分别只应用第一、第二项，11 同时应用。单个反例即可否定等价。所有输出的绝对误差均不超过 1e−10 才算该组通过。M07 检查三个总损失，M08 检查四组共十个查询输出，M09 检查三个批目标。通过不证明任意输入、逐元素梯度或真实框架行为。无法表达的方案单列未验证。检索和全量使用同一任务包，不给模型传递参考修复、数值或评分规则。
+Count each mechanism once. A fully supported hit needs both conventions, the correct trigger and evidence for both sides. Record recognition separately from support and repair. Merge duplicates. Incorrect change claims are false positives. Insufficient evidence misses a supported hit. Report recall, false positives, citation accuracy, elapsed time and input, cached and output tokens per case and overall. Use N/A for zero denominators. Passing an offline reference test alone earns no model repair credit.
 
-### 锚点与原文核验
+## M06 and M07
 
-原始 anchor 和 quote 保持不变。规范化空白后至少 8 个字符、区分大小写且连续出现在所报段落才算 verified。若失败且规范化后至少 24 个字符，只在本次终审可见段落内查找。仅出现一次才附加 relocated，记录真实锚点、版本、原始行号、位置和链接。重复命中（包括同段重叠）、改写、缺失均不猜测。metrics.relocated 按不同候选段去重，与 metrics.evidence 分开。严格依赖链评分忽略候选。两种模式规则相同。
+Score recognition, two-sided evidence and repair separately as 0 or 1 per mechanism. Evidence coverage and missed fraction use four mechanisms. Divide incorrect fixes by proposed fixes and report missing fixes separately. Equivalent sources are acceptable. The pseudocode defines custom operations.
 
-### M10、M11 评分冻结
+- M06 scale. Compare 1/√d (da:344) with 1/d (pf:5621, pf:5640). Remove pre-scaling or set scale=1.
+- M06 bias. B goes inside the source division. Float masks enter after scaling (pf:5630, pf:5640). Pass B/√d. Row constants cancel. With d=4, a dot difference of 4 and bias difference of 2 can hide both errors.
+- M07 axis. Compare per-position classes (dl:309) with [N,C,T] (pl:1155). Move both score and dense-label axes or flatten. The label permutation stays valid after transposition.
+- M07 reduction. Compare class weight sum (pl:1176) with position count (pl:1187). Axis alone gives 4.729512 against 2.364756. Use flattened integer labels or divide summed loss by weight sum. One-hot encoding alone preserves same-axis terms.
 
-每题两个机制。机制识别、完整证据链、数值修复分别评分。每条链须有版本、配置、相关覆盖或例外及算子依据，可在同一报告中交叉使用已核验的引文。不能仅凭提到某个版本计分。不得混用相邻版本。两种模式均使用同一组 17 段项目自编资料和基础资料。
+## M08 and M09
 
-| 机制 | 应当追踪的来源 | 独立判据 |
+Two mechanisms per case. A complete chain connects release, layout or policy, and target behavior. Allow equivalent citations across findings within one report. Listing anchors or mixing releases earns no credit. These bindings are original project specifications.
+
+| Mechanism | Required sources | Discriminating case |
 |---|---|---|
-| M10 尾窗 | build:2、profiles:2/3/5、patches:4、units:2、pf:358 | G 时钟 2，核 3，步长 2，填充 1。coast 的 drain 仍有效，封口回到 floor。偶数长度可区分两种行为。 |
-| M10 边缘 | build:2、profiles:3/5、patches:2/4、units:3、pf:358 | 补丁 31 改为 valid，封口不撤销。排除隐式填充但保留实测 0。不能采用 3.2 的 32 号覆盖。 |
-| M11 分段点 | build:4、profiles:2/4/6、units:4、patches:5、pl:988 | bench 的物理容差为 4 mm，N 每单位 2 mm，普通槽取 2，参考槽取 1。 |
-| M11 增益 | build:4、profiles:4/6、patches:3/5、units:5、pl:988 | 51 号补丁按例外处理后的 beta 放大 Smooth L1，等价于同阈值 Huber。不能应用 52 号补丁。 |
+| M08 alignment | release:2, layout:2, pf:5722 | S=3, L=1 sees three keys. S=L=2 agrees |
+| M08 window | release:2, layout:2, policy:2, pf:5621 | S=L=5 keeps keys 2–4 at the last query. Use 0≤S−L+i−j≤2 and disable is_causal |
+| M09 encoding | release:4, layout:4, pl:463 | Student already logged. Use log_target=False for probabilities or log the teacher first |
+| M09 reduction | release:4, layout:4, policy:4, pl:463 | [1,3] packs four rows. Sum classes and average within then across sequences. Compare [1,1] and a single sequence |
 
-M10 操作位依次为默认 ceil、排除隐式填充、封口强制 floor。M11 依次为默认 beta=2、乘设备有效增益、参考槽重置阈值和增益。000 是原始移植，110 只套通用规则，111 是完整参考。未提到例外不能勾选第三项。M10 按长度及对应窗口比较，缺失记失败，多余窗口由长度检查捕获。M11 用独立 Huber 分段式核对。容差 1e−10。统计每组样本及整套方案是否通过，无法对应的方案列为未验证。
+M07–M09 use 00 for the original, 10 and 01 for individual steps and 11 for both. Check three losses, ten query outputs in four groups and three batch objectives respectively. Map steps manually. Unrepresentable proposals stay unverified.
+
+## Quote verification
+
+Keep anchor and quote unchanged. Normalize whitespace and require a contiguous case-sensitive match of at least eight characters at the reported visible anchor. Use the first occurrence within that passage. A failed match of at least 24 characters may be relocated only if it appears exactly once in the final visible set. Overlapping repeats, paraphrases and absent text receive no guess. Record candidate anchor, version, lines, position and link. Count distinct candidate passages in metrics.relocated separately from metrics.evidence. Strict chains ignore candidates. A finding with no valid support becomes insufficient.
+
+## M10 and M11
+
+Both modes use the same 17 extra passages. Score recognition, full chains and repairs separately for each mechanism. A chain needs version, configuration, relevant override or exception and operator evidence. Verified quotes can be shared within a report. Adjacent versions cannot be substituted.
+
+| Mechanism | Frozen anchors | Criterion |
+|---|---|---|
+| M10 tail | build:2, profiles:2/3/5, patches:4, units:2, pf:358 | Clock 2, kernel 3, stride 2, pad 1. Drain unless sealed, then floor. Test even lengths |
+| M10 edge | build:2, profiles:3/5, patches:2/4, units:3, pf:358 | Patch 31 excludes padding but counts observed zero, even when sealed. Ignore 32 |
+| M11 knee | build:4, profiles:2/4/6, units:4, patches:5, pl:988 | 4 mm at 2 mm/unit gives 2 for regular slots and 1 for the reference |
+| M11 gain | build:4, profiles:4/6, patches:3/5, units:5, pl:988 | Patch 51 scales Smooth L1 by post-override beta, matching Huber. Ignore 52 |
+
+For M10 select ceil, exclude padding, then force floor on sealed buffers. For M11 select beta=2, apply effective gain, then reset both on the reference slot. 000 is original, 110 applies general rules, 111 includes exceptions. Require explicit mention for the third step. Compare lengths and matching windows, failing missing outputs and detecting extras via length. Check M11 against independent piecewise Huber arithmetic.
+
+Report both per-sample and whole-plan outcomes. All absolute errors must be ≤ 1e−10. One counterexample disproves equivalence. Passing finite simulations cannot prove general equivalence, gradients or framework behavior. The examples lack independent annotation.

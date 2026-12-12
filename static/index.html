@@ -1,44 +1,45 @@
 <!doctype html>
-<html lang="zh-CN">
+<html lang="en">
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1">
 <meta name="theme-color" content="#fcfbf7">
-<title>Formula Port Audit · 公式移植审计</title>
+<title>Formula Port Audit</title>
 <link rel="stylesheet" href="/static/style.css">
 <header>
   <svg width="44" height="44" viewBox="0 0 44 44" aria-hidden="true"><g fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" transform="skewX(-8) translate(5 0)"><rect x="4" y="7" width="35" height="32" rx="2"/><path d="M10 3v8m8-8v8m8-8v8m8-8v8M1 15h6m-6 7h6m-6 7h6m-6 6h6M20 17h-9l6 6-6 7h9m2-1 5-12 5 12z"/></g></svg>
-  <b>Formula Port Audit</b><span>公式移植审计 · 数值验证</span>
-  <button id="about">语料与方法 ↗</button>
+  <b>Formula Port Audit</b><span data-zh="公式移植审计 · 数值验证">Numerical verification</span>
+  <button id="language" class="light">中文</button>
+  <button id="about" data-zh="语料与方法 ↗">Method ↗</button>
 </header>
 <div class="layout">
   <aside>
-    <h2>迁移案例 <small id="num"></small></h2>
-    <nav aria-label="迁移案例"></nav>
+    <h2><span data-zh="迁移案例">Cases</span> <small id="num"></small></h2>
+    <nav aria-label="Cases" data-label="迁移案例"></nav>
     <div id="status"></div>
   </aside>
   <main>
     <div class="head">
-      <h1><small id="number"></small><span id="title">正在加载…</span></h1>
+      <h1><small id="number"></small><span id="title" data-zh="正在加载…">Loading…</span></h1>
       <div class="actions">
-        <div id="modes" role="group" aria-label="审计方式">
-          <button data-mode="sample">样例</button><button data-mode="full">全量</button><button data-mode="retrieval">检索</button>
+        <div id="modes" role="group" aria-label="Audit mode" data-label="审计方式">
+          <button data-mode="sample" data-zh="样例">Sample</button><button data-mode="full" data-zh="全量">Full context</button><button data-mode="retrieval" data-zh="检索">Retrieval</button>
         </div>
-        <button id="start" class="solid">▶ 开始审计</button>
+        <button id="start" class="solid" data-zh="▶ 开始审计">▶ Run audit</button>
       </div>
     </div>
     <p id="task"></p>
     <details id="contracts" hidden></details>
     <div class="codepair">
-      <section><h3>SOURCE <span>源实现 · 示意</span></h3><pre id="source"></pre></section>
+      <section><h3>SOURCE <span data-zh="源实现 · 示意">Reference code</span></h3><pre id="source"></pre></section>
       <span class="arrow">⟶</span>
-      <section><h3>TARGET <span>目标实现 · 示意</span></h3><pre id="target"></pre></section>
+      <section><h3>TARGET <span data-zh="目标实现 · 示意">Ported code</span></h3><pre id="target"></pre></section>
     </div>
     <div id="hint"></div>
     <div id="result" aria-live="polite"></div>
     <div id="compare"></div>
-    <footer>Formula Port Audit  /  v0.1 <span>教材：D2L 1.0.3  ·  框架：PyTorch 2.5.1</span></footer>
+    <footer>Formula Port Audit  /  v0.1 <span data-zh="教材：D2L 1.0.3  ·  框架：PyTorch 2.5.1">Textbook D2L 1.0.3  ·  PyTorch 2.5.1</span></footer>
   </main>
 </div>
-<dialog id="info"><form method="dialog"><button aria-label="关闭">✕</button></form><div id="infoContent"></div></dialog>
+<dialog id="info"><form method="dialog"><button aria-label="Close" data-label="关闭">✕</button></form><div id="infoContent"></div></dialog>
 <script src="/static/app.js"></script>
 </html>

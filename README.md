@@ -1,71 +1,82 @@
-# Formula Port Audit · 公式移植审计
+**English** · [简体中文](README.zh-CN.md)
 
-Does the port preserve the math? A local, source-grounded audit of silent changes when porting textbook formulas to code. SubQ Savant reads a versioned corpus in **one request** or audits the same task after **iterative retrieval**. Deterministic Python checks are independent of the model.
+# Formula Port Audit
 
-**v0.1 · 本地技术原型**　代码能跑，公式还等价吗？从 11 道迁移题中选择一题，检查原文行号，再用独立的数值反例验证修改是否有效。内置样例无需密钥。请仅在本机运行。
+Does the port preserve the math? Compare textbook formulas with PyTorch implementations, inspect the exact source lines behind each finding, and test proposed fixes with small numerical examples.
 
-[快速启动](#quick-start) · [实验报告](eval/RESULTS.md) · [脱敏数据](eval/results.csv) · [评分方法](eval/README.md) · [资料版本](corpus/manifest.json)
+[Run locally](#quick-start) · [Savant results](eval/RESULTS.md) · [14 run records](eval/results.csv) · [Scoring guide](eval/README.md) · [Source versions](corpus/manifest.json)
 
-## 两个值得复现的结果
+## Which configuration actually applies?
 
-- **M07 · 改错一半，误差反而更大。** 两种方式都发现了加权分母变化，却漏掉类别轴错位。点击「运行反例」，仅勾选分母修复，观察损失从 2.6265 变成 1.3133，离参考值 2.3648 更远。
-- **M11 · 哪份配置决定了阈值？** 全量报告追踪到继承规则，确认普通槽的阈值和增益均为 2。检索报告提出了正确的条件分支，但没有确认这个分支生效。试着切换参考槽例外，比较不同槽位的误差。
+A sensor reports residuals in units of 2 mm. The tolerance is 4 mm. Does every channel use a threshold of 2? In **M11**, the answer depends on a build manifest, an inherited profile, a patch and a runtime exception. Slot 0 keeps a threshold and gain of 1.
 
-在 M05–M11 的开发实测中，全量确认 14/15 项差异，迭代检索确认 12/15。差距全部来自 M11。题目自编、样本有限、包含补测，尚不能推出普遍优势。数值反例为 Python 数学模拟，未执行模型代码或实际 PyTorch 算子。
+In one paired test, **SubQ Savant 1.4 read 594 passages in one request** and confirmed both changes for regular slots. With iterative retrieval, the same model saw 15 passages at final review. It proposed the right conditional fix but could not confirm which profile applied. The full-context repair that preserved the exception passed all six checks.
 
-<a id="quick-start"></a>
+| M11 | Full context | Iterative retrieval |
+|---|---:|---:|
+| Changes confirmed | 2 of 2 | 0 of 2 |
+| Tokens excluding reasoning | 132,786 | 5,950 |
+| Time | 174.45 s | 206.86 s |
 
-## Local setup · 本地启动
+Across M05–M11 the totals were 14/15 and 12/15. M11 accounts for the entire difference. Retrieval used fewer input tokens in every pair. These are development examples with retries and published answers. They do not establish a general advantage.
 
-使用 Python 3.12。已在仓库根目录时跳过前两行。无需安装浏览器插件或其他服务。
+## Try a repair without an API key
 
-~~~sh
+Choose **M07 → Sample → Run checks**. The port runs because the class and time dimensions have the same size. The wrong axis silently changes the loss, and the reduction uses the wrong divisor.
+
+| Selected steps | Total loss |
+|---|---:|
+| Original port | 2.6265 |
+| Class axis only | 4.7295 |
+| Divisor only | 1.3133 |
+| Both fixes | **2.3648** |
+| Reference | **2.3648** |
+
+Try both checkboxes. The complete fix matches the reference on all three examples. Checks use deterministic Python math. They never execute generated code or invoke PyTorch.
+
+## Quick start
+
+Run locally with Python 3.12 and [uv](https://docs.astral.sh/uv/).
+
+```sh
 git clone https://github.com/Jelee0145/formula-port-audit.git
 cd formula-port-audit
-python -m venv .venv
-# Windows PowerShell: .\.venv\Scripts\Activate.ps1
-# macOS/Linux:
-source .venv/bin/activate
-python -m pip install -r requirements.txt
-python -m uvicorn app.main:app --host 127.0.0.1 --port 8574
-~~~
+uv venv --python 3.12
+uv pip install -r requirements.txt
+uv run --no-sync python -m uvicorn app.main:app --host 127.0.0.1 --port 8574
+```
 
-打开 http://127.0.0.1:8574/ 。Windows 若不方便激活，也可以用 .\.venv\Scripts\python.exe 替代下文中的 python。
-导出不联网的内置样例回放：`python -m app.export demo.html`（使用 compact 模式）。回放只读，显示导出时跑出的数学结果；在线引用需要访问 GitHub。
+Open [localhost](http://127.0.0.1:8574/). English is the default. Select **中文** in the header for Simplified Chinese. The switch keeps the current case and mode. Live reports stay in their requested language. Switching languages never starts a paid request.
 
-## 跨文档案例与修复验证
+To create a standalone replay, run `uv run --no-sync python -m app.export demo.html` in compact mode. Open the file locally. It includes all 11 hand-labeled samples, citations and precomputed checks. External source links need internet access.
 
-M08（Cedar-R2 缓存解码）和 M09（Iris-4 教师蒸馏）使用项目原创的虚构接口。题面下展开「项目自编规格」核对 [版本](corpus/contracts/release.md)、[布局](corpus/contracts/layout.md)、[策略](corpus/contracts/policy.md)。同一包里也有其他版本的规则。每题额外加入 12 段，compact 共 34 段，expanded 共 589 段。M01–M07 的 expanded 仍有 577 段。实测时规格与题面一样会进入模型可用资料。
+## Follow the evidence
 
-M10（Wave 3.1 流式汇总）和 M11（Gauge 5.1 残差代价）使用另一组自编版本规格，按 [构建清单](corpus/contracts/build.md)、[配置层级](corpus/contracts/profiles.md)、[补丁与运行时例外](corpus/contracts/patches.md)、[设备单位](corpus/contracts/units.md) 追踪生效值。每题在基础资料上增加 17 段，compact 共 39 段，expanded 共 594 段。规格为虚构教学用例。
+- **M01–M06** cover masking, normalization, padding, equivalent scaling, a training pipeline and relative position bias.
+- **M07–M09** offer four repair combinations each. M08 and M09 add 12 fictional release, layout and operator rules to the base pack (34 compact or 589 expanded passages).
+- **M10–M11** offer eight combinations each. Follow 17 additional passages through the [build](corpus/contracts/build.md), [profile](corpus/contracts/profiles.md), [patch](corpus/contracts/patches.md) and [device](corpus/contracts/units.md) rules (39 compact or 594 expanded passages).
 
-引文只在终审可见段落内按连续原文核验。错引若有唯一的长原文匹配，可点「待复核」查看原锚点、候选位置和行号。候选不计入核验数，也不改变证据不足判定。
+[Read the specifications in Chinese](docs/CONTRACTS.zh-CN.md). Click a citation to inspect its lines. A unique quote found elsewhere is marked for review and excluded from strict scoring. A matching quote alone cannot prove the interpretation. Map the recommendation to the available checkboxes manually. Leave unsupported proposals unverified.
 
-在 M07–M11 的样例或模型报告中点「运行反例」，查看「验证修复建议」。按报告中实际提出的操作逐项勾选，比较原移植、所选方案和源实现。上方“参考修复”只代表维护者的预设方案。例如 M07 仅勾选除以权重和，即可重现只改分母仍失败。下载实测 JSON 时包含最近一次手动选择和数值结果（manual_check）。不能映射或有歧义时保持未验证。程序不解析或运行模型代码。离线回放也能切换预计算的组合，M07–M09 各四种，M10–M11 各八种。
+## Run Savant locally
 
-## Run a real audit · 模型实测
+1. For expanded mode, run `uv run --no-sync python -m app.corpus` with curl installed. The downloader checks hashes and excerpts for three textbook chapters and three implementation files. The 577 base passages stay in the ignored `.corpus/` directory. Compact mode uses 22 excerpts.
+2. Set `FPA_CORPUS=expanded` and provide `SUBQ_API_KEY` securely in the server environment before starting the service. No automatic .env loading. Keep credentials out of the browser, shell history, repository and screenshots. Bind only to loopback and run one instance.
+3. Choose **Full context** or **Retrieval** and select **Run audit**. This sends a fixed case, reference material and any applicable project specifications to the [SubQ Responses API](https://docs.subq.ai/endpoints/responses-api/). Usage charges and provider retention policies may apply. Failures never silently fall back to samples.
+4. Run both modes on the same case and language to compare citations, findings, time and tokens. Full context uses one request. Retrieval uses BM25, two model searches and a final audit with the same model and output constraints. Download JSON before refreshing. The latest manual selections appear under `manual_check`.
 
-仅在自己的终端配置 `SUBQ_API_KEY` 环境变量，重启服务。服务不会自动读取 .env，浏览器也没有密钥输入框。密钥只用于向固定的 [SubQ Responses API](https://docs.subq.ai/endpoints/responses-api/) 发请求；无回显、无模型输出代码执行、无自动重试。不要把密钥写进仓库、截图、浏览器或命令历史。
+## Checks and attribution
 
-1. 默认 compact 是 22 段经过选择的演示资料。更有意义的实验先执行 `python -m app.corpus`（需 curl），校验 6 个文件的 SHA256 与所有摘录后写入忽略目录 .corpus/。再设环境变量 `FPA_CORPUS=expanded` 并重启。PowerShell 用 `$env:FPA_CORPUS='expanded'`；Linux 用 `export FPA_CORPUS=expanded`。扩展包包含三章教材、三个实现模块的全部行，不是四本完整教材。语料 577 段，原文件共 468,307 字节；字节数不是 token 数。
-2. 选择案例与「全量」或「检索」，点「开始审计」。这会将固定样题和相应公开资料传给 SubQ，可能产生费用。Responses 接口可能按服务商策略保留输入。无自定义文件上传。不要同时运行多个服务实例。
-3. 全量单次读取当前整个语料，并使用结构化输出返回发现；检索模式用同一个 subq-savant-1.4 模型，BM25 初筛后再执行两次模型补查和一次最终审计。两种方式的题面、终审提示和输出约束相同。算法见 [app/audit.py](app/audit.py)。
-4. 同题分别完成两种审计，页面会对照已核验的出处、变更项计数、耗时、输入量；可分别下载 JSON 报告。同一次浏览会话内缓存最近一次报告，刷新页面即清空。失败不会回退到假结果。实测数据以返回的 usage 为准；未知字段不会当作零。要评定真伪仍需人工核验语义。
+```sh
+uv run --no-sync python -m unittest discover -s tests -v
+uv pip install playwright
+uv run --no-sync python -m playwright install chromium
+uv run --no-sync python tests/browser_smoke.py
+```
 
-## Checks · 验证
+Run browser checks against a local server without a key. Set `FPA_CHROMIUM` to use an installed Chromium executable. Expanded tests skip when the full corpus is absent. See the [original project plan](docs/PROJECT_PLAN.md).
 
-~~~sh
-python -m unittest discover -s tests -v
-# Optional: start a local service without a key, in a second terminal:
-python -m pip install playwright
-python -m playwright install chromium
-python tests/browser_smoke.py
-~~~
+Original code, cases and documentation use the [MIT license](LICENSE). Third-party excerpts retain their terms. Whitespace is normalized for display.
 
-无扩展语料会跳过完整性测试。浏览器脚本可用 FPA_CHROMIUM 指定本地 Chromium 可执行文件。它只在未配置密钥的页面检查十一个案例、引文跳转、数值结果、语料对话框及无密钥阻断；不进行真实请求。后端离线契约测试覆盖成功、失效、伪造引文及错误路径。若企业代理不可达，请自行检查本机网络；不要关闭 TLS 校验。
-
-## Attribution · 资料授权
-
-- [Dive into Deep Learning](https://d2l.ai/), Aston Zhang, Zachary C. Lipton, Mu Li, Alexander J. Smola, v1.0.3. [License: CC BY-SA 4.0](docs/LICENSE-D2L-TEXT) applies to text, [sample code license](docs/LICENSE-D2L-CODE) applies to code. Changes: selected line excerpts, whitespace normalized for display. The excerpted text retains its original license.
-- PyTorch v2.5.1, copyright the respective contributors. [License and notices](docs/LICENSE-PYTORCH). Source spans, hashes and versions are in [manifest](corpus/manifest.json).
-- 本项目原创代码、题面与文档采用 [MIT License](LICENSE)。第三方摘录及其许可证保留原授权。
+- [Dive into Deep Learning](https://d2l.ai/), Zhang, Lipton, Li and Smola, v1.0.3. [CC BY-SA 4.0 text](docs/LICENSE-D2L-TEXT) and [sample code terms](docs/LICENSE-D2L-CODE).
+- PyTorch v2.5.1, copyright its contributors. [License and notices](docs/LICENSE-PYTORCH).
